@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Unit Convertor</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <h1>Basic Unit Convertor</h1>
+
+      <div class="card">
+        <label for="category">Category</label>
+        <select id="category"></select>
+
+        <div class="row">
+          <div>
+            <label for="from">From</label>
+            <select id="from"></select>
+          </div>
+          <div>
+            <label for="to">To</label>
+            <select id="to"></select>
+          </div>
+        </div>
+
+        <label for="value">Value</label>
+        <input id="value" type="number" step="any" value="1" />
+
+        <button id="convert">Convert</button>
+
+        <div id="output" class="output">Result: —</div>
+      </div>
+    </main>
+
+    <script>
+      const units = {{ units | tojson }};
+
+      const categoryEl = document.getElementById('category');
+      const fromEl = document.getElementById('from');
+      const toEl = document.getElementById('to');
+      const valueEl = document.getElementById('value');
+      const convertBtn = document.getElementById('convert');
+      const outputEl = document.getElementById('output');
+
+      function populateCategories() {
+        Object.keys(units).forEach(cat => {
+          const opt = document.createElement('option');
+          opt.value = cat;
+          opt.textContent = cat.charAt(0).toUpperCase() + cat.slice(1);
+          categoryEl.appendChild(opt);
+        });
+      }
+
+      function populateUnitSelects(cat) {
+        fromEl.innerHTML = '';
+        toEl.innerHTML = '';
+        units[cat].forEach(u => {
+          const o1 = document.createElement('option');
+          o1.value = u; o1.textContent = u;
+          fromEl.appendChild(o1);
+          const o2 = document.createElement('option');
+          o2.value = u; o2.textContent = u;
+          toEl.appendChild(o2);
+        });
+        // pick sensible defaults
+        fromEl.selectedIndex = 0;
+        toEl.selectedIndex = 1 < units[cat].length ? 1 : 0;
+      }
+
+      categoryEl.addEventListener('change', () => populateUnitSelects(categoryEl.value));
+
+      convertBtn.addEventListener('click', async () => {
+        const payload = {
+          category: categoryEl.value,
+          from: fromEl.value,
+          to: toEl.value,
+          value: valueEl.value
+        };
+
+        outputEl.textContent = 'Converting...';
+
+        try {
+          const res = await fetch('/convert', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (res.ok) {
+            outputEl.textContent = `Result: ${data.result}`;
+          } else {
+            outputEl.textContent = `Error: ${data.error || 'unknown'}`;
+          }
+        } catch (err) {
+          outputEl.textContent = 'Network error';
+        }
+      });
+
+      // init
+      populateCategories();
+      populateUnitSelects(categoryEl.value || Object.keys(units)[0]);
+    </script>
+  </body>
+</html>
